@@ -12,6 +12,7 @@
 
 ### 变更
 
+- provider 部署改阿里云函数计算代码包（`custom.debian12`，`bootstrap` 二进制 + zip 走 OSS 中转），不再构建镜像；`GET /videos/{文件名}` 改返回签名地址 JSON——FC 默认域名禁止外部重定向
 - `src/provider` 改回 Go（`go 1.26` + `net/http` + 官方 OSS SDK）：接口、桶布局与状态码逐条对齐 TypeScript 版，studio 端不改；路由改裸路径分段逐段解码（`%2F` 不再把一段拆成两段，非法 id 得 400）；测试改 `go test`，Dockerfile 改 Go 多阶段构建
 
 ### 新增

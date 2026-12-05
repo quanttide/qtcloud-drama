@@ -1,4 +1,10 @@
-# 发布 provider：打 `provider/v*` tag 构建带版本号的镜像，主分支触碰 src/provider 时推 latest。
+# 发布 provider：构建 Go 静态二进制打成函数计算代码包，推到 FC 上已有的函数。
+#
+# 不走镜像：FC 的 custom runtime 直接跑 zip 里的 bootstrap（就是 provider 本体）。
+# 函数、HTTP 触发器与公网域名是一次性建好的（qtcloud-drama-provider /
+# https://qtcloudprovider-zwmhypnwow.cn-hangzhou.fcapp.run），本流水线只更新代码。
+#
+# 所需 secrets（org 级）：ALIYUN_ACCESS_KEY_ID / ALIYUN_ACCESS_KEY_SECRET
 
 name: Deploy Provider
 
@@ -12,12 +18,18 @@ on:
       - '.github/workflows/deploy-provider.yml'
       - 'src/provider/**'
 
+concurrency:
+  group: deploy-drama-provider
+  cancel-in-progress: false
+
 env:
-  REGISTRY: crpi-uorshhk4a32pmmio.cn-hangzhou.personal.cr.aliyuncs.com
-  IMAGE: quanttide/qtcloud-drama-provider
+  FC_REGION: cn-hangzhou
+  FC_FUNCTION: qtcloud-drama-provider
+  CODE_BUCKET: qtcloud-drama-provider
+  CODE_OBJECT: code/drama-provider.zip
 
 jobs:
-  build-and-push:
+  deploy:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -27,34 +39,67 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Login to Alibaba Cloud Container Registry
-        uses: docker/login-action@v3
+      - name: Set up Go
+        uses: actions/setup-go@v5
         with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ secrets.ALIYUN_REGISTRY_USERNAME }}
-          password: ${{ secrets.ALIYUN_REGISTRY_PASSWORD }}
+          go-version-file: src/provider/go.mod
+          cache-dependency-path: src/provider/go.sum
 
-      # tag 推送取版本号（provider/v0.1.0-alpha.1 → v0.1.0-alpha.1），主分支推送用 latest。
-      - name: Resolve image version
-        id: version
+      - name: Check formatting
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+
+      - name: Vet and test
         run: |
-          if [[ "${GITHUB_REF_NAME}" == provider/v* ]]; then
-            echo "value=${GITHUB_REF_NAME#provider/}" >> "$GITHUB_OUTPUT"
-          else
-            echo "value=latest" >> "$GITHUB_OUTPUT"
-          fi
+          go vet ./...
+          go test ./...
 
-      - name: Build and push
-        uses: docker/build-push-action@v5
-        with:
-          context: src/provider
-          platforms: linux/amd64
-          push: true
-          provenance: false
-          sbom: false
-          tags: |
-            ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ steps.version.outputs.value }}
-            ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ github.sha }}
+      # 编成名为 bootstrap 的静态二进制再打 zip——custom runtime 只认这个名字。
+      - name: Package code zip
+        run: ./scripts/package-fc.sh
+
+      - name: Install aliyun CLI and ossutil
+        working-directory: .
+        run: |
+          curl -fsSL https://aliyuncli.alicdn.com/aliyun-cli-linux-latest-amd64.tgz | tar xz -C /tmp aliyun
+          sudo install -m 0755 /tmp/aliyun /usr/local/bin/aliyun
+          curl -fsSL -o /tmp/ossutil https://gosspublic.alicdn.com/ossutil/1.7.19/ossutil64
+          sudo install -m 0755 /tmp/ossutil /usr/local/bin/ossutil
+
+      - name: Configure cloud credentials
+        working-directory: .
+        env:
+          ALIYUN_ACCESS_KEY_ID: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+          ALIYUN_ACCESS_KEY_SECRET: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+        run: |
+          aliyun configure set --mode AK --region "$FC_REGION" \
+            --access-key-id "$ALIYUN_ACCESS_KEY_ID" \
+            --access-key-secret "$ALIYUN_ACCESS_KEY_SECRET"
+          ossutil config -e "oss-$FC_REGION.aliyuncs.com" \
+            -i "$ALIYUN_ACCESS_KEY_ID" -k "$ALIYUN_ACCESS_KEY_SECRET" -L CH
+
+      # 代码包有 3 MB 左右，超过 UpdateFunction 内联上限，先落桶再由 FC 取。
+      - name: Upload code zip to OSS
+        run: ossutil cp -f dist-fc/code.zip "oss://$CODE_BUCKET/$CODE_OBJECT"
+
+      - name: Update function code
+        working-directory: .
+        run: |
+          aliyun fc UpdateFunction --functionName "$FC_FUNCTION" --body "{
+            \"code\": {
+              \"ossBucketName\": \"$CODE_BUCKET\",
+              \"ossObjectName\": \"$CODE_OBJECT\"
+            }
+          }"
+
+      - name: Smoke test health endpoint
+        working-directory: .
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if curl -fsS -m 90 --noproxy '*' "https://qtcloudprovider-zwmhypnwow.cn-hangzhou.fcapp.run/health"; then
+              exit 0
+            fi
+            echo "第 $attempt 次未就绪，等 15 秒"
+            sleep 15
+          done
+          echo "函数健康检查未通过" >&2
+          exit 1

@@ -12,3 +12,6 @@ go.work.sum
 .env
 .env.*
 *.log
+
+# 函数计算代码包产物
+/dist-fc/

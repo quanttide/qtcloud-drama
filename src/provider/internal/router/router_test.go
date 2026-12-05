@@ -168,11 +168,17 @@ func TestVideoUploadListAndSignedURL(t *testing.T) {
 	}
 
 	signed := do(t, http.MethodGet, server.URL+"/videos/"+url.PathEscape(videoName), nil, "")
-	if signed.StatusCode != http.StatusFound {
-		t.Fatalf("signed = %d, want 302", signed.StatusCode)
+	if signed.StatusCode != http.StatusOK {
+		t.Fatalf("signed = %d, want 200", signed.StatusCode)
 	}
-	if location := signed.Header.Get("Location"); !strings.Contains(location, "memory.local") {
-		t.Fatalf("location = %q", location)
+	var location struct {
+		URL string `json:"url"`
+	}
+	if err := json.NewDecoder(signed.Body).Decode(&location); err != nil {
+		t.Fatalf("decode signed url: %v", err)
+	}
+	if !strings.Contains(location.URL, "memory.local") {
+		t.Fatalf("url = %q", location.URL)
 	}
 }
 

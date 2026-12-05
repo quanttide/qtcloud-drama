@@ -125,13 +125,14 @@ func (r *Router) handleVideos(w http.ResponseWriter, req *http.Request, rest []s
 
 	switch req.Method {
 	case http.MethodGet:
+		// 返回签名地址而不是 302：函数计算的默认域名禁止外部重定向
+		// （ExternalRedirectForbidden），客户端拿到地址自己去取。
 		signed, err := r.videos.SignedURL(ctx, name)
 		if err != nil {
 			writeStoreError(w, err)
 			return
 		}
-		w.Header().Set("Location", signed)
-		w.WriteHeader(http.StatusFound)
+		writeJSON(w, http.StatusOK, map[string]string{"url": signed})
 	case http.MethodPut:
 		body, err := readBody(w, req)
 		if err != nil {

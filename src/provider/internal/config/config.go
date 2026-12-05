@@ -5,7 +5,7 @@ import "os"
 
 // Config 是 provider 的运行配置，全部经环境变量注入。
 type Config struct {
-	// Addr 是监听地址，默认 :8080（PORT 只给端口）。
+	// Addr 是监听地址：函数计算上用 FC_CUSTOM_LISTEN_PORT，本地用 PORT，默认 :8080。
 	Addr string
 	// Endpoint 形如 oss-cn-hangzhou.aliyuncs.com（不带 https://）。
 	Endpoint string
@@ -15,9 +15,17 @@ type Config struct {
 	AccessKeySecret string
 }
 
-// Load 读取配置，缺省值与旧版 TypeScript 实现一致。
+// Load 读取配置。端口优先取函数计算注入的 FC_CUSTOM_LISTEN_PORT（custom runtime），
+// 本地跑则用 PORT，都不给就是 8080。
 func Load() Config {
-	port := env("PORT", "8080")
+	port := env("FC_CUSTOM_LISTEN_PORT", "")
+	if port == "" && os.Getenv("FC_FUNCTION_NAME") != "" {
+		// 函数计算没注入端口时按控制台配置的 9000 兜底。
+		port = "9000"
+	}
+	if port == "" {
+		port = env("PORT", "8080")
+	}
 	return Config{
 		Addr:            ":" + port,
 		Endpoint:        env("OSS_ENDPOINT", "oss-cn-hangzhou.aliyuncs.com"),
