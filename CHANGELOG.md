@@ -12,7 +12,7 @@
 
 ### 新增
 
-- `src/provider`：Go 标准库服务，制作单按 id 存成 JSON 文件；接口 `/health`、`GET /api/productions`、`GET|PUT|DELETE /api/productions/{id}`，带 CORS；Dockerfile 与 `deploy-provider.yml`
+- `src/provider` 改用 TypeScript（Node 22 + `node:http` + `ali-oss`）：制作单与视频都落 OSS 桶 `qtcloud-drama-provider`，接口 `/health`、`/productions`（列表与单条读写）、`/videos`（列表、上传、签名跳转、删除），不带 `api/` 前缀，带 CORS；Dockerfile 改多阶段 Node 构建
 - studio 改存 provider：去掉本地 `shared_preferences`，新增 `ProductionApi` 客户端，片单可切换与删除，Provider 不可达时给出重试；地址用 `--dart-define=PROVIDER_BASE` 指定
 - 制作单可用了：剧本进场次与镜头（场次头解析、角色行记台词、秒数四字一秒粗估），逐场填推进句与读稿标记（想快进／平／停住），逐镜改景别、秒数、画面、台词、资产与四态（待定／待拍／已拍／已过），成片时间码自动累加，导出按场次分组的镜头表；制作单存本机
 - `src/studio/doc/index.md`：读稿标记（快进／平／停住）+ 预估秒数并列——剧本可判读感，判不了影像与纸上的时间感

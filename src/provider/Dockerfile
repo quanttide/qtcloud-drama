@@ -1,26 +1,27 @@
-# qtcloud drama provider：多阶段构建，静态编译。
-# 运行时从环境变量读取配置（LISTEN_ADDR、DATA_DIR）。
+# qtcloud drama provider：多阶段构建，运行镜像只留 dist 与生产依赖。
+# 运行时从环境变量读取配置（PORT、OSS_BUCKET、ALIYUN_ACCESS_KEY_ID 等）。
 
-FROM golang:1.26-alpine AS build
+FROM node:22-alpine AS build
 
 WORKDIR /src
 
-ARG GOPROXY=https://goproxy.cn,direct
-ENV GOPROXY=${GOPROXY}
+COPY package.json package-lock.json ./
+RUN npm ci
 
-COPY go.mod ./
-COPY . .
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/qtcloud-drama-server ./cmd/server
+COPY tsconfig.json ./
+COPY src ./src
+RUN npm run build && npm prune --omit=dev
 
-FROM alpine:3.20
+FROM node:22-alpine
 
-RUN addgroup -S app && adduser -S -G app app
-WORKDIR /srv
-RUN mkdir -p /srv/data && chown -R app:app /srv
-COPY --from=build /out/qtcloud-drama-server /usr/local/bin/qtcloud-drama-server
+ENV NODE_ENV=production
+WORKDIR /app
 
-USER app
-ENV DATA_DIR=/srv/data
+COPY --from=build /src/package.json ./
+COPY --from=build /src/node_modules ./node_modules
+COPY --from=build /src/dist ./dist
+
+USER node
 EXPOSE 8080
 
-CMD ["/usr/local/bin/qtcloud-drama-server"]
+CMD ["node", "dist/server.js"]

@@ -21,7 +21,7 @@ class ProductionApi {
   Uri _uri(String path) => Uri.parse('$baseUrl$path');
 
   Future<List<ProductionSummary>> list() async {
-    final http.Response response = await _client.get(_uri('/api/productions'));
+    final http.Response response = await _client.get(_uri('/productions'));
     _ensure(response, '读取片单');
     final Map<String, dynamic> json =
         jsonDecode(response.body) as Map<String, dynamic>;
@@ -36,7 +36,7 @@ class ProductionApi {
 
   Future<Production?> fetch(String id) async {
     final http.Response response = await _client.get(
-      _uri('/api/productions/$id'),
+      _uri('/productions/$id'),
     );
     if (response.statusCode == 404) return null;
     _ensure(response, '读取制作单');
@@ -47,7 +47,7 @@ class ProductionApi {
 
   Future<void> put(String id, Production production) async {
     final http.Response response = await _client.put(
-      _uri('/api/productions/$id'),
+      _uri('/productions/$id'),
       headers: const <String, String>{'Content-Type': 'application/json'},
       body: jsonEncode(production.toJson()),
     );
@@ -56,7 +56,7 @@ class ProductionApi {
 
   Future<void> delete(String id) async {
     final http.Response response = await _client.delete(
-      _uri('/api/productions/$id'),
+      _uri('/productions/$id'),
     );
     if (response.statusCode == 404) return;
     _ensure(response, '删除制作单');
