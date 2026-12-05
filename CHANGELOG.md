@@ -12,6 +12,7 @@
 
 ### 新增
 
+- `src/studio/doc/index.md`：读稿标记（快进／平／停住）+ 预估秒数并列——剧本可判读感，判不了影像与纸上的时间感
 - `src/studio/doc/index.md`：制作单每场补「推进句 + 成片时间码回指」——剧本不评分，只做逐场可指认的清点
 - `src/studio/doc/index.md`：功能规划——首个 alpha 方向（前期制作单：剧本 → 场次 → 镜头 → 四态 → 导出镜头表），含背景、选项、影响与建议
 - 初始化 `src/studio`：Flutter 工作台骨架（应用壳与标题页，全平台客户端 + 壳测试），附 `deploy-studio.yml` 发布流水线（`studio/*` tag → OSS + CDN）
