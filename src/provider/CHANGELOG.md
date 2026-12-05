@@ -8,6 +8,8 @@
 
 ## [Unreleased]
 
+## [0.1.0-alpha.1] - 2026-12-05
+
 ### 新增
 
 - `src/provider` 改用 TypeScript（Node 22 + `node:http`，唯一运行依赖 `ali-oss`）：制作单与视频都存 OSS 桶 `qtcloud-drama-provider`

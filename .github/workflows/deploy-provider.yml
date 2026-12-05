@@ -1,4 +1,4 @@
-# 发布 provider：主分支触碰 src/provider 时构建镜像并推阿里云容器镜像服务。
+# 发布 provider：打 `provider/v*` tag 构建带版本号的镜像，主分支触碰 src/provider 时推 latest。
 
 name: Deploy Provider
 
@@ -6,9 +6,15 @@ on:
   push:
     branches:
       - main
+    tags:
+      - 'provider/v*'
     paths:
       - '.github/workflows/deploy-provider.yml'
       - 'src/provider/**'
+
+env:
+  REGISTRY: crpi-uorshhk4a32pmmio.cn-hangzhou.personal.cr.aliyuncs.com
+  IMAGE: quanttide/qtcloud-drama-provider
 
 jobs:
   build-and-push:
@@ -27,9 +33,19 @@ jobs:
       - name: Login to Alibaba Cloud Container Registry
         uses: docker/login-action@v3
         with:
-          registry: crpi-uorshhk4a32pmmio.cn-hangzhou.personal.cr.aliyuncs.com
+          registry: ${{ env.REGISTRY }}
           username: ${{ secrets.ALIYUN_REGISTRY_USERNAME }}
           password: ${{ secrets.ALIYUN_REGISTRY_PASSWORD }}
+
+      # tag 推送取版本号（provider/v0.1.0-alpha.1 → v0.1.0-alpha.1），主分支推送用 latest。
+      - name: Resolve image version
+        id: version
+        run: |
+          if [[ "${GITHUB_REF_NAME}" == provider/v* ]]; then
+            echo "value=${GITHUB_REF_NAME#provider/}" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=latest" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Build and push
         uses: docker/build-push-action@v5
@@ -40,5 +56,5 @@ jobs:
           provenance: false
           sbom: false
           tags: |
-            crpi-uorshhk4a32pmmio.cn-hangzhou.personal.cr.aliyuncs.com/quanttide/qtcloud-drama-provider:latest
-            crpi-uorshhk4a32pmmio.cn-hangzhou.personal.cr.aliyuncs.com/quanttide/qtcloud-drama-provider:${{ github.sha }}
+            ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ steps.version.outputs.value }}
+            ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ github.sha }}
