@@ -24,9 +24,13 @@ type OSSConfig struct {
 	AccessKeySecret string
 }
 
-// NewOSS 创建 OSS 存储。endpoint 允许带 https:// 前缀，内部会剥掉。
+// NewOSS 创建 OSS 存储。endpoint 不带协议时按 https 补齐——签名地址的协议跟着 endpoint 走，
+// 少了 https 会给出 http 链接，浏览器在 https 页面上直接拦掉。
 func NewOSS(cfg OSSConfig) (*OSS, error) {
-	endpoint := strings.TrimPrefix(strings.TrimPrefix(cfg.Endpoint, "https://"), "http://")
+	endpoint := cfg.Endpoint
+	if !strings.HasPrefix(endpoint, "http://") && !strings.HasPrefix(endpoint, "https://") {
+		endpoint = "https://" + endpoint
+	}
 
 	client, err := oss.New(endpoint, cfg.AccessKeyID, cfg.AccessKeySecret)
 	if err != nil {

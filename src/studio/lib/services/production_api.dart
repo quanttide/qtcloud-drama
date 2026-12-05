@@ -12,7 +12,7 @@ class ProductionApi {
           baseUrl ??
           const String.fromEnvironment(
             'PROVIDER_BASE',
-            defaultValue: 'http://localhost:8080',
+            defaultValue: 'https://api.quanttide.com/qtcloud-drama',
           );
 
   final http.Client _client;

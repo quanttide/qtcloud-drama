@@ -12,7 +12,7 @@
 
 ## 连接 provider
 
-默认连 `http://localhost:8080`，换地址用 `--dart-define`：
+默认连线上网关 `https://api.quanttide.com/qtcloud-drama`，本地起服务时用 `--dart-define` 指过去：
 
 ```bash
 flutter run -d chrome --dart-define=PROVIDER_BASE=http://localhost:8080

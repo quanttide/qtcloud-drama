@@ -37,7 +37,7 @@ jobs:
 
       - name: Build Web
         working-directory: src/studio
-        run: flutter build web --release
+        run: flutter build web --release --dart-define=PROVIDER_BASE=https://api.quanttide.com/qtcloud-drama
 
       - name: Setup ossutil
         uses: manyuanrong/setup-ossutil@v3.0

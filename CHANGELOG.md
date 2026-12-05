@@ -15,6 +15,14 @@
 - provider 部署改阿里云函数计算代码包（`custom.debian12`，`bootstrap` 二进制 + zip 走 OSS 中转），不再构建镜像；`GET /videos/{文件名}` 改返回签名地址 JSON——FC 默认域名禁止外部重定向
 - `src/provider` 改回 Go（`go 1.26` + `net/http` + 官方 OSS SDK）：接口、桶布局与状态码逐条对齐 TypeScript 版，studio 端不改；路由改裸路径分段逐段解码（`%2F` 不再把一段拆成两段，非法 id 得 400）；测试改 `go test`，Dockerfile 改 Go 多阶段构建
 
+### 修复
+
+- 签名地址补齐 `https`：endpoint 不带协议时按 https 补齐，Web 端不再被浏览器按混合内容拦掉
+
+### 变更
+
+- studio 默认连线上网关 `https://api.quanttide.com/qtcloud-drama`，发版时由 `PROVIDER_BASE` 注入
+
 ### 新增
 
 - provider 首个预发布 `provider/v0.1.0-alpha.1`：镜像按 tag 打版本号，主分支推 `latest`
