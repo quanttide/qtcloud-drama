@@ -59,10 +59,16 @@ jobs:
 
       - name: Install aliyun CLI and ossutil
         working-directory: .
+        env:
+          ALIYUN_CLI_VERSION: 3.6.0
+          OSSUTIL_VERSION: 1.7.18
         run: |
-          curl -fsSL https://aliyuncli.alicdn.com/aliyun-cli-linux-latest-amd64.tgz | tar xz -C /tmp aliyun
+          curl -fsSL -o /tmp/aliyun-cli.tgz \
+            "https://github.com/aliyun/aliyun-cli/releases/download/v${ALIYUN_CLI_VERSION}/aliyun-cli-linux-${ALIYUN_CLI_VERSION}-amd64.tgz"
+          tar xzf /tmp/aliyun-cli.tgz -C /tmp aliyun
           sudo install -m 0755 /tmp/aliyun /usr/local/bin/aliyun
-          curl -fsSL -o /tmp/ossutil https://gosspublic.alicdn.com/ossutil/1.7.19/ossutil64
+          curl -fsSL -o /tmp/ossutil \
+            "https://gosspublic.alicdn.com/ossutil/${OSSUTIL_VERSION}/ossutil64"
           sudo install -m 0755 /tmp/ossutil /usr/local/bin/ossutil
 
       - name: Configure cloud credentials
