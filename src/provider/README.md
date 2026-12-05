@@ -1,17 +1,16 @@
 # qtcloud-drama provider
 
-量潮影视云的服务端（TypeScript / Node 22）：制作单与视频都存 OSS 桶 `qtcloud-drama-provider`，studio 直接读写。
+量潮影视云的服务端（Go）：制作单与视频都存 OSS 桶 `qtcloud-drama-provider`，studio 直接读写。
 
 ## 运行
 
 ```bash
-npm ci
 PORT=8080 OSS_BUCKET=qtcloud-drama-provider \
 ALIYUN_ACCESS_KEY_ID=... ALIYUN_ACCESS_KEY_SECRET=... \
-npm run dev
+go run ./cmd/server
 ```
 
-配置全部走环境变量：`PORT`（默认 8080）、`OSS_REGION`（`oss-cn-hangzhou`）、`OSS_ENDPOINT`、`OSS_BUCKET`（`qtcloud-drama-provider`）、`ALIYUN_ACCESS_KEY_ID`、`ALIYUN_ACCESS_KEY_SECRET`。
+配置全部走环境变量：`PORT`（默认 8080）、`OSS_ENDPOINT`（`oss-cn-hangzhou.aliyuncs.com`）、`OSS_BUCKET`（`qtcloud-drama-provider`）、`ALIYUN_ACCESS_KEY_ID`、`ALIYUN_ACCESS_KEY_SECRET`。
 
 ## 桶内布局
 
@@ -44,10 +43,20 @@ curl -X PUT -H 'Content-Type: video/mp4' --data-binary @成片.mp4 \
 curl -sL -o 取回.mp4 'http://localhost:8080/videos/1_咖啡厅重逢_成片.mp4'
 ```
 
+## 代码布局
+
+| 路径 | 内容 |
+|:-----|:-----|
+| `cmd/server` | 入口：读配置、连桶、挂路由 |
+| `internal/storage` | 对象存储接口（OSS 实现 + 内存实现供测试） |
+| `internal/store` | 制作单与视频的读写、id 与文件名校验、片单摘要 |
+| `internal/router` | 路由与状态码映射、CORS、请求体上限 |
+
 ## 验证
 
 ```bash
-npm run typecheck   # tsc 全绿
-npm test            # node:test 全绿
-npm run build       # tsc 出 dist
+gofmt -l .        # 无输出即格式合规
+go vet ./...
+go test ./...     # 路由测试：健康检查、制作单往返与删除、非法 id 与正文、视频上传与签名跳转
+go build ./...
 ```

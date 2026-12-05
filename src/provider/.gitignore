@@ -1,7 +1,14 @@
-node_modules/
-dist/
-*.log
+# 二进制与构建产物
+/provider
+/dist/
+*.test
+*.out
+
+# Go workspace
+go.work
+go.work.sum
 
 # 本地凭证
 .env
 .env.*
+*.log

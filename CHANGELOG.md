@@ -10,6 +10,10 @@
 
 ## [Unreleased]
 
+### 变更
+
+- `src/provider` 改回 Go（`go 1.26` + `net/http` + 官方 OSS SDK）：接口、桶布局与状态码逐条对齐 TypeScript 版，studio 端不改；路由改裸路径分段逐段解码（`%2F` 不再把一段拆成两段，非法 id 得 400）；测试改 `go test`，Dockerfile 改 Go 多阶段构建
+
 ### 新增
 
 - provider 首个预发布 `provider/v0.1.0-alpha.1`：镜像按 tag 打版本号，主分支推 `latest`

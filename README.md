@@ -4,7 +4,7 @@
 
 ## 目录
 
-- `src/provider` — 服务端（TypeScript / Node 22，制作单与视频存取，落 OSS 桶 `qtcloud-drama-provider`）
+- `src/provider` — 服务端（Go，制作单与视频存取，落 OSS 桶 `qtcloud-drama-provider`）
 - `src/studio` — 工作台（Flutter，全平台客户端）
 
 ## 发布
