@@ -4,15 +4,17 @@
 
 ## 目录
 
+- `src/provider` — 服务端（Go，制作单存取）
 - `src/studio` — 工作台（Flutter，全平台客户端）
 
 ## 发布
 
-按 scope 打 tag 触发对应流水线，构建 → OSS 桶 → CDN：
+按 scope 打 tag 触发对应流水线，构建 → OSS 桶 → CDN；provider 为镜像，主分支触碰 `src/provider/**` 即推：
 
-| tag | 工作流 | 桶 / CDN |
-|-----|--------|----------|
-| `studio/*` | `deploy-studio.yml` | `qtcloud-drama-studio` / `studio.drama.cloud.quanttide.com` |
+| 触发 | 工作流 | 去向 |
+|------|--------|------|
+| `studio/*` tag | `deploy-studio.yml` | 桶 `qtcloud-drama-studio` / `studio.drama.cloud.quanttide.com` |
+| 主分支提交（`src/provider/**`） | `deploy-provider.yml` | 镜像 `qtcloud-drama-provider` |
 
 ## 许可
 

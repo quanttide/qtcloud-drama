@@ -5,23 +5,28 @@ import 'package:flutter/services.dart';
 
 import '../models/production.dart';
 import '../services/exporter.dart';
-import '../services/production_store.dart';
+import '../services/production_api.dart';
 import '../services/script_parser.dart';
 import 'scene_screen.dart';
 
-/// 制作单总览：场次是行，逐场填推进句与读稿标记，进镜头编辑。
+/// 制作单总览：片单、场次清点、镜头编辑与导出。
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.api});
+
+  final ProductionApi? api;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final ProductionStore _store = ProductionStore();
+  late final ProductionApi _api = widget.api ?? ProductionApi();
   Production _production = Production();
+  String? _productionId;
+  List<ProductionSummary> _summaries = <ProductionSummary>[];
   Timer? _saveTimer;
   bool _loaded = false;
+  String? _error;
 
   @override
   void initState() {
@@ -36,19 +41,48 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _load() async {
-    final Production? loaded = await _store.load();
-    if (!mounted) return;
-    setState(() {
-      if (loaded != null) _production = loaded;
-      _loaded = true;
-    });
+    setState(() => _error = null);
+    try {
+      final List<ProductionSummary> list = await _api.list();
+      Production? opened;
+      String? openedId;
+      if (list.isNotEmpty) {
+        opened = await _api.fetch(list.first.id);
+        if (opened != null) openedId = list.first.id;
+      }
+      if (!mounted) return;
+      setState(() {
+        _summaries = list;
+        _production = opened ?? Production();
+        _productionId = openedId;
+        _loaded = true;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$error';
+        _loaded = true;
+      });
+    }
   }
 
   void _scheduleSave() {
     _saveTimer?.cancel();
-    _saveTimer = Timer(const Duration(milliseconds: 300), () {
-      _store.save(_production);
-    });
+    _saveTimer = Timer(const Duration(milliseconds: 400), _save);
+  }
+
+  Future<void> _save() async {
+    final String? id = _productionId;
+    if (id == null) return;
+    try {
+      await _api.put(id, _production);
+      final List<ProductionSummary> list = await _api.list();
+      if (!mounted) return;
+      setState(() => _summaries = list);
+    } catch (error) {
+      if (!mounted) return;
+      _snack('保存失败：$error');
+    }
   }
 
   void _snack(String message) {
@@ -99,9 +133,118 @@ class _HomeScreenState extends State<HomeScreen> {
       _snack('没有识别到场次头：形如 **1　外景　地点　日**');
       return;
     }
-    setState(() => _production = parsed);
-    _scheduleSave();
-    _snack('已导入 ${parsed.scenes.length} 场 / ${parsed.totalShots} 镜');
+    final String id = 'p${DateTime.now().millisecondsSinceEpoch}';
+    _saveTimer?.cancel();
+    try {
+      await _api.put(id, parsed);
+      final List<ProductionSummary> list = await _api.list();
+      if (!mounted) return;
+      setState(() {
+        _summaries = list;
+        _production = parsed;
+        _productionId = id;
+      });
+      _snack('已导入 ${parsed.scenes.length} 场 / ${parsed.totalShots} 镜');
+    } catch (error) {
+      if (!mounted) return;
+      _snack('导入失败：$error');
+    }
+  }
+
+  Future<void> _openSheet() async {
+    List<ProductionSummary> list = _summaries;
+    try {
+      list = await _api.list();
+    } catch (_) {
+      // 列表拉不到就用已有缓存。
+    }
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (BuildContext ctx) => StatefulBuilder(
+        builder: (BuildContext ctx, StateSetter setSheetState) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              const Padding(
+                padding: EdgeInsets.all(12),
+                child: Text(
+                  '片单',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+              if (list.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text('还没有制作单'),
+                ),
+              for (final ProductionSummary summary in list)
+                ListTile(
+                  leading: Icon(
+                    summary.id == _productionId
+                        ? Icons.radio_button_checked
+                        : Icons.movie_outlined,
+                  ),
+                  title: Text(summary.title),
+                  subtitle: Text(
+                    '${summary.scenes} 场 · ${summary.shots} 镜 · '
+                    '${timecode(summary.seconds)}',
+                  ),
+                  trailing: IconButton(
+                    tooltip: '删除',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () async {
+                      Navigator.pop(ctx);
+                      await _delete(summary.id);
+                    },
+                  ),
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    await _open(summary.id);
+                  },
+                ),
+              const SizedBox(height: 12),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _open(String id) async {
+    try {
+      final Production? production = await _api.fetch(id);
+      if (production == null) {
+        _snack('制作单已不存在');
+        return;
+      }
+      if (!mounted) return;
+      setState(() {
+        _production = production;
+        _productionId = id;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      _snack('打开失败：$error');
+    }
+  }
+
+  Future<void> _delete(String id) async {
+    try {
+      await _api.delete(id);
+      final List<ProductionSummary> list = await _api.list();
+      if (!mounted) return;
+      setState(() {
+        _summaries = list;
+        if (_productionId == id) {
+          _production = Production();
+          _productionId = null;
+        }
+      });
+    } catch (error) {
+      if (!mounted) return;
+      _snack('删除失败：$error');
+    }
   }
 
   Future<void> _export() async {
@@ -151,6 +294,11 @@ class _HomeScreenState extends State<HomeScreen> {
         title: Text(_production.isEmpty ? '量潮影视云' : _production.title),
         actions: <Widget>[
           IconButton(
+            tooltip: '片单',
+            onPressed: _loaded && _error == null ? _openSheet : null,
+            icon: const Icon(Icons.video_library_outlined),
+          ),
+          IconButton(
             tooltip: '导入剧本',
             onPressed: _import,
             icon: const Icon(Icons.upload_file),
@@ -164,9 +312,40 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
+          : _error != null
+          ? _errorState()
           : _production.isEmpty
           ? _emptyState()
           : _sceneList(),
+    );
+  }
+
+  Widget _errorState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            const Text('连不上 provider'),
+            const SizedBox(height: 8),
+            Text(
+              _error ?? '',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: () {
+                setState(() => _loaded = false);
+                _load();
+              },
+              icon: const Icon(Icons.refresh),
+              label: const Text('重试'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -250,6 +429,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 10),
             TextFormField(
+              key: ValueKey<Scene>(scene),
               initialValue: scene.progress,
               decoration: const InputDecoration(
                 labelText: '推进句',

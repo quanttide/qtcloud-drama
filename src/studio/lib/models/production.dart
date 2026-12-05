@@ -141,6 +141,35 @@ class Production {
   );
 }
 
+/// 片单里的一行。
+class ProductionSummary {
+  const ProductionSummary({
+    required this.id,
+    required this.title,
+    required this.scenes,
+    required this.shots,
+    required this.seconds,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String title;
+  final int scenes;
+  final int shots;
+  final int seconds;
+  final String updatedAt;
+
+  factory ProductionSummary.fromJson(Map<String, dynamic> json) =>
+      ProductionSummary(
+        id: json['id'] as String? ?? '',
+        title: json['title'] as String? ?? '未命名制作单',
+        scenes: (json['scenes'] as num?)?.toInt() ?? 0,
+        shots: (json['shots'] as num?)?.toInt() ?? 0,
+        seconds: (json['seconds'] as num?)?.toInt() ?? 0,
+        updatedAt: json['updatedAt'] as String? ?? '',
+      );
+}
+
 /// 秒数转 mm:ss 时间码。
 String timecode(int seconds) {
   final int safe = seconds < 0 ? 0 : seconds;
