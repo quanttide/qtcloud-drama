@@ -101,7 +101,7 @@ jobs:
         working-directory: .
         run: |
           for attempt in 1 2 3 4 5; do
-            if curl -fsS -m 90 --noproxy '*' "https://qtcloudprovider-zwmhypnwow.cn-hangzhou.fcapp.run/health"; then
+            if curl -fsS -m 90 --noproxy '*' "https://qtcloudprovider-zwmhypnwow.cn-hangzhou.fcapp.run/healthz"; then
               exit 0
             fi
             echo "第 $attempt 次未就绪，等 15 秒"

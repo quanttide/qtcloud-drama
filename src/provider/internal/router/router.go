@@ -26,7 +26,7 @@ func New(productions *store.ProductionStore, videos *store.VideoStore) *Router {
 	return &Router{productions: productions, videos: videos}
 }
 
-// ServeHTTP 按裸路径分段派发：/health、/productions、/videos。
+// ServeHTTP 按裸路径分段派发：/healthz、/productions、/videos。
 func (r *Router) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	segments, err := splitPath(req)
 	if err != nil {
@@ -35,7 +35,7 @@ func (r *Router) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	}
 
 	switch {
-	case req.Method == http.MethodGet && len(segments) == 1 && segments[0] == "health":
+	case req.Method == http.MethodGet && len(segments) == 1 && segments[0] == "healthz":
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 		return
 	case len(segments) > 0 && segments[0] == "productions":

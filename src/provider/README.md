@@ -25,7 +25,7 @@ go run ./cmd/server
 
 | 方法 | 路径 | 说明 |
 |:-----|:-----|:-----|
-| GET | `/health` | 健康检查，响应 `{"status":"ok"}` |
+| GET | `/healthz` | 健康检查，响应 `{"status":"ok"}` |
 | GET | `/productions` | 片单：每张制作单的 id、片名、场次、镜头、总秒数、更新时间 |
 | GET | `/productions/{id}` | 整张制作单 |
 | PUT | `/productions/{id}` | 整张写入（新建或覆盖） |

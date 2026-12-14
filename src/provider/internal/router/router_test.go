@@ -52,7 +52,7 @@ func do(t *testing.T, method, url string, body []byte, contentType string) *http
 
 func TestHealth(t *testing.T) {
 	server := newServer(t)
-	res := do(t, http.MethodGet, server.URL+"/health", nil, "")
+	res := do(t, http.MethodGet, server.URL+"/healthz", nil, "")
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d, want 200", res.StatusCode)
 	}
